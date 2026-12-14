@@ -1,0 +1,53 @@
+id: ultrax-programmatic-editing
+slug: ultrax-programmatic-editing
+published_at: 2026-12-14
+added_at: 2026-12-14T08:52:11Z
+updated_at: null
+status: published
+type: paper-note
+default_language: en
+
+languages:
+  - en
+  - ja
+
+tags:
+  - paper-reading
+  - pretraining
+  - data
+  - data-refinement
+
+paper:
+  title: "UltraX: Refining Pre-Training Data at Scale with Adaptive Programmatic Editing"
+  authors:
+    - Xinlong Zhao
+    - Dongsheng Liu
+    - Hengyu Zhao
+    - Zixuan Fu
+    - Zheng Wang
+    - Jie Cai
+    - Jie Zhou
+    - Qiang Ma
+    - Xuanhe Zhou
+    - Xu Han
+    - Yudong Wang
+    - Zhiyuan Liu
+  venue: Conference on Empirical Methods in Natural Language Processing
+  venue_short: EMNLP
+  year: 2026
+  url: https://aclanthology.org/2026.emnlp-main.1132/
+
+kicker:
+  en: Paper note
+  ja: Paper note
+
+title:
+  en: "Output the Edits, Not the Rewrite: UltraX for Pre-Training Data"
+  ja: 書き直さずに「直し方」だけを出す ― UltraX の事前学習データ整形
+
+summary:
+  en: >-
+    A note on UltraX (EMNLP 2026), where a small model writes an edit program for each
+    document instead of rewriting it. Adding line insertion lets it remove less text, yet
+    it beats the baselines on all five corpora.
+  ja: 小さなモデルに文書の「編集プログラム」を出させて事前学習データを整える UltraX（EMNLP 2026）のメモ。行の挿入を加えたことで、削る量は少ないのに、5つのコーパスすべてで比較手法を上回った。

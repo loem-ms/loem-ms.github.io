@@ -1,0 +1,107 @@
+<!DOCTYPE html><!-- Generated from content/notes/ by scripts/build_notes.py --><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Output the Edits, Not the Rewrite: UltraX for Pre-Training Data — Mengsay Loem</title><meta name="description" content="A note on UltraX (EMNLP 2026), where a small model writes an edit program for each document instead of rewriting it. Adding line insertion lets it remove less text, yet it beats the baselines on all five corpora."><link rel="canonical" href="https://loem-ms.github.io/notes/en/ultrax-programmatic-editing/"><meta property="og:url" content="https://loem-ms.github.io/notes/en/ultrax-programmatic-editing/"><meta property="og:type" content="website"><meta property="og:title" content="Output the Edits, Not the Rewrite: UltraX for Pre-Training Data — Mengsay Loem"><meta property="og:description" content="A note on UltraX (EMNLP 2026), where a small model writes an edit program for each document instead of rewriting it. Adding line insertion lets it remove less text, yet it beats the baselines on all five corpora."><meta property="og:site_name" content="Mengsay Loem"><link rel="alternate" hreflang="en" href="https://loem-ms.github.io/notes/en/ultrax-programmatic-editing/"><link rel="alternate" hreflang="ja" href="https://loem-ms.github.io/notes/ja/ultrax-programmatic-editing/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+Khmer:wght@400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/notes/style.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="topbar"><div class="wrap topbar-inner"><a class="wordmark" href="/">Mengsay Loem</a><nav class="topnav" aria-label="Main"><a href="/publications/">Publications</a><a href="/projects/">Projects</a><a href="/notes/" aria-current="page">Notes</a><a href="/cv/">CV</a></nav><div class="lang-switch"><span aria-current="page">EN</span><span class="sep">/</span><a href="/notes/ja/ultrax-programmatic-editing/" hreflang="ja">日本語</a></div></div></header><main id="main" class="wrap"><article class="article"><header class="article-head"><div class="kicker">Paper note</div><h1>Output the Edits, Not the Rewrite: UltraX for Pre-Training Data</h1><div class="meta">2026-12-14 · paper-reading / pretraining / data / data-refinement</div><div class="paper-ref"><span class="paper-ref-label">Reading</span><div><a class="paper-ref-title" href="https://aclanthology.org/2026.emnlp-main.1132/" target="_blank" rel="noopener">UltraX: Refining Pre-Training Data at Scale with Adaptive Programmatic Editing ↗</a><span class="paper-ref-cite">Zhao et al. · EMNLP 2026</span></div></div></header><div class="prose"><blockquote>
+<p><strong>In three lines</strong></p>
+<ul>
+<li>A 0.6B model does not rewrite documents; it only says which lines to change and how.</li>
+<li>Besides deleting and replacing, it can now insert lines.</li>
+<li>Refined data gives the best average score on all five English web corpora tested.</li>
+</ul>
+</blockquote>
+<p><img src="assets/overview-en.svg" alt="Top: a large LLM's rewrite is compared with the original to build edit-program examples, which train a small model. Bottom: the small model outputs an edit program per document, and a script applies it to produce the refined document" /></p>
+<h2>Terms first</h2>
+<ul>
+<li><strong>Corpus</strong>: the large body of text used for pre-training.</li>
+<li><strong>Data refinement</strong>: removing ads, menus, boilerplate and broken line breaks before training.</li>
+<li><strong>Edit program</strong>: a short list of calls such as <code>remove_lines(1, 3)</code>. The model outputs only this; a script applies it.</li>
+<li><strong>ProX-C</strong>: the main baseline. It also uses edit programs, but only deletes and replaces.</li>
+</ul>
+<h2>The question</h2>
+<ul>
+<li>High-quality web text is running out, so how we refine existing data matters more.</li>
+<li>Rule-based cleaning is fast but treats every document the same way.</li>
+<li>Full LLM rewriting improves quality but is too slow at scale and can change the content.</li>
+<li><strong>If a small model outputs only the edits, with a wider set of edits and carefully built examples, do we get better data?</strong></li>
+</ul>
+<h2>What they find</h2>
+<p><strong>How it works: five functions</strong></p>
+<ul>
+<li><code>keep_all</code>: keep the document</li>
+<li><code>remove_all</code>: drop the document</li>
+<li><code>remove_lines</code>: delete a range of lines</li>
+<li><code>replace_str</code>: replace a string inside a line</li>
+<li><code>add_line</code>: insert a line (<strong>new</strong>)</li>
+</ul>
+<p><strong>How it works: building the examples</strong></p>
+<ul>
+<li>A large LLM (DeepSeek-V3.2) rewrites documents cleanly. The rewriting prompt is tuned automatically for each dataset.</li>
+<li>The rewrite is aligned line by line with the original, and the differences become the five functions.</li>
+<li>Examples with too many edits or overly long replacements or insertions are dropped, and the mix of function combinations is balanced.</li>
+<li>Qwen3-0.6B is trained on about 1.62M such examples.</li>
+</ul>
+<p><strong>How it works: at inference</strong></p>
+<ul>
+<li>Long documents are read in windows that overlap by 20%.</li>
+<li>Malformed calls and ambiguous replacements are discarded.</li>
+</ul>
+<p><strong>Results</strong> (a ~1.36B model trained from scratch on ~20B tokens of each corpus; average over 10 benchmarks)</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+  <th>Corpus</th>
+  <th>Raw (no refinement)</th>
+  <th>ProX-C</th>
+  <th>UltraX</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FineWeb</td>
+  <td>45.08</td>
+  <td>45.05</td>
+  <td><strong>46.14</strong></td>
+</tr>
+<tr>
+  <td>RedPajama-V2</td>
+  <td>43.09</td>
+  <td>43.47</td>
+  <td><strong>43.98</strong></td>
+</tr>
+<tr>
+  <td>AICC</td>
+  <td>41.63</td>
+  <td>42.15</td>
+  <td><strong>42.43</strong></td>
+</tr>
+<tr>
+  <td>Ultra-FineWeb</td>
+  <td>47.45</td>
+  <td>47.28</td>
+  <td><strong>48.14</strong></td>
+</tr>
+<tr>
+  <td>FineWeb-ProX-Doc</td>
+  <td>46.89</td>
+  <td>47.19</td>
+  <td><strong>47.93</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Overall</strong>: about 2.00% better than Raw and 1.53% better than ProX-C (average relative gain).</li>
+<li><strong>Fewer tokens</strong>: on FineWeb, UltraX at 16B tokens (45.49) already beats Raw and ProX-C at 20B.</li>
+<li><strong>Less removed</strong>: on FineWeb, ProX-C removes 12.1% of tokens and UltraX 8.5%, yet UltraX scores higher.</li>
+<li><strong>Document quality</strong>: LLM-judged score out of 10 goes from 9.17 (ProX-C) to 9.60; documents at 5 or below drop from 2.59% to 0.38%.</li>
+<li><strong>Combination matters</strong>: restricted function sets score 44.91 to 45.35, and in-line replacement alone falls below Raw. All five give 46.14.</li>
+<li><strong>Limitations (from the paper)</strong>: small model and budget only, English web data only, no direct comparison with RefineX (not open-sourced).</li>
+</ul>
+<h2>Our take</h2>
+<ul>
+<li><strong>Main takeaway</strong>: &quot;fix and keep&quot; beats &quot;cut more&quot;, and the numbers show it.</li>
+<li><strong>Good design</strong>: since the document is never fully rewritten, the risk of silently changing its content is low.</li>
+<li><strong>Reservation 1</strong>: I found no GPU-hour or throughput figures, so how much cheaper this is than full rewriting cannot be judged from the paper.</li>
+<li><strong>Reservation 2</strong>: there is no &quot;everything except insertion&quot; condition, so how much of the gain insertion brings is still unclear.</li>
+</ul>
+<h2>What I want to know next</h2>
+<blockquote>
+<p><strong>This may matter most for low-resource languages.</strong> When you cannot afford to throw text away, &quot;fix rather than delete&quot; should pay off more. I would like to try it on Khmer web text, which tends to have broken line breaks and boilerplate. The open questions are whether the large LLM producing the reference rewrites handles the language well, and whether line-level editing holds for languages with different line-break habits. Starting points: Table 2 (main results), Table 8 (function sets) and Table 9 (removal rates).</p>
+</blockquote>
+</div><p class="back"><a href="/notes/">← All Notes</a></p></article></main><footer class="site-foot"><div class="wrap foot-inner"><span>Mengsay Loem · Tokyo, Japan</span><span class="foot-links"><a href="https://scholar.google.com/citations?user=EoYd7EEAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a><a href="https://github.com/loem-ms" target="_blank" rel="noopener">GitHub</a><a href="https://twitter.com/loem_ms" target="_blank" rel="noopener">X</a><a href="mailto:mengsaylms@gmail.com">Email</a></span></div></footer></body></html>
