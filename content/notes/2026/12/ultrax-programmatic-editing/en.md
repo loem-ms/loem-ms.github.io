@@ -60,8 +60,6 @@
 
 ## Our take
 
-<!-- Kaname's draft. Mengsay rewrites this in their own words before publishing. -->
-
 - **Main takeaway**: "fix and keep" beats "cut more", and the numbers show it.
 - **Good design**: since the document is never fully rewritten, the risk of silently changing its content is low.
 - **Reservation 1**: I found no GPU-hour or throughput figures, so how much cheaper this is than full rewriting cannot be judged from the paper.
